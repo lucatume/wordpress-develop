@@ -14,13 +14,30 @@ class Tests_Includes_TearDownAfterClass extends WP_UnitTestCase {
 	private static $site_admins;
 
 	/**
-	 * Replaces the super admins and commits them, as the REST posts tests do.
+	 * The site the class fixtures created.
+	 *
+	 * @var int
+	 */
+	private static $site_id;
+
+	/**
+	 * Replaces the super admins and commits them, as the REST posts tests do, and
+	 * creates a site, which adds the `blog_count` and `site_meta_supported` network options.
 	 */
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$site_admins = get_site_option( 'site_admins' );
 
 		$factory->user->create( array( 'user_login' => 'superadmin' ) );
 		update_site_option( 'site_admins', array( 'superadmin' ) );
+
+		self::$site_id = $factory->blog->create();
+	}
+
+	/**
+	 * Deletes the site: the class cleanup keeps sites, and later classes count them.
+	 */
+	public static function wpTearDownAfterClass() {
+		wp_delete_site( self::$site_id );
 	}
 
 	/**
@@ -40,6 +57,16 @@ class Tests_Includes_TearDownAfterClass extends WP_UnitTestCase {
 			self::$site_admins,
 			get_site_option( 'site_admins' ),
 			'The class cleanup should restore the super admins from before the class fixtures.'
+		);
+
+		self::assertFalse(
+			get_network_option( null, 'blog_count' ),
+			'The class cleanup should delete the network site count the class fixtures added.'
+		);
+
+		self::assertFalse(
+			get_network_option( null, 'site_meta_supported' ),
+			'The class cleanup should delete the network site meta flag the class fixtures added.'
 		);
 	}
 }
